@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   ntfsGameDrive = device: {
@@ -210,7 +210,7 @@ in
   # ── Browser ─────────────────────────────────────────────────────────
   # Check names at about:policies after rebuilding.
   programs.firefox = {
-    enable = true;
+    enable = false;
     policies = {
       DisableTelemetry = true;
       DisableFirefoxStudies = true;
@@ -263,7 +263,7 @@ in
 
     # Media / creative / dev
     obs-studio krita vlc audacity kdePackages.kdenlive upscayl
-    pear-desktop feishin easyeffects vscode alacritty cider-2 claude-code
+    pear-desktop feishin easyeffects vscode alacritty cider-2 claude-code inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     # Gaming / VR
     lutris prismlauncher wayvr
