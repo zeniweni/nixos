@@ -1,18 +1,25 @@
-{ config, lib, pkgs, inputs, ... }:
-
-let
+{
+  lib,
+  pkgs,
+  inputs,
+  ...
+}: let
   ntfsGameDrive = device: {
     inherit device;
     fsType = "ntfs-3g";
     options = [
-      "defaults" "exec" "nofail"
-      "uid=1000" "gid=1000" "fmask=0002" "dmask=0002"
+      "defaults"
+      "exec"
+      "nofail"
+      "uid=1000"
+      "gid=1000"
+      "fmask=0002"
+      "dmask=0002"
       "windows_names"
     ];
   };
-in
-{
-  imports = [ ./hardware-configuration.nix ];
+in {
+  imports = [./hardware-configuration.nix];
 
   # ── Boot ────────────────────────────────────────────────────────────
   boot = {
@@ -26,7 +33,7 @@ in
       efi.canTouchEfiVariables = true;
     };
     kernelPackages = pkgs.linuxPackages_zen;
-    supportedFilesystems = [ "ntfs" ];
+    supportedFilesystems = ["ntfs"];
     kernelParams = [
       # Unlock all PowerPlay features (required for LACT fan/clock control)
       "amdgpu.ppfeaturemask=0xffffffff"
@@ -36,14 +43,14 @@ in
   };
 
   # ── GPU (AMD Navi 10 / RX 5600 XT) ──────────────────────────────────
-  services.xserver.videoDrivers = [ "amdgpu" ];
+  services.xserver.videoDrivers = ["amdgpu"];
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
     # VAAPI comes from Mesa. If OBS loses its VAAPI encoder, re-add:
     # extraPackages = with pkgs; [ libva-vdpau-driver libvdpau-va-gl ];
   };
-  services.lact.enable = true;  # custom fan curve (stock curve overheats)
+  services.lact.enable = true; # custom fan curve (stock curve overheats)
 
   # Pins GPU clocks to max. Workaround for Navi 10 clock-switch glitches
   # (framebuffer/cursor corruption, kicked back to login). DO NOT REMOVE
@@ -69,7 +76,10 @@ in
   # ── Desktop (Plasma 6) ──────────────────────────────────────────────
   services.xserver = {
     enable = true;
-    xkb = { layout = "us"; variant = ""; };
+    xkb = {
+      layout = "us";
+      variant = "";
+    };
   };
   services.displayManager.sddm.enable = true;
   services.desktopManager.plasma6.enable = true;
@@ -97,7 +107,7 @@ in
 
   services.printing = {
     enable = true;
-    drivers = with pkgs; [ gutenprint cups-bjnp cnijfilter2 ];
+    drivers = with pkgs; [gutenprint cups-bjnp cnijfilter2];
   };
   hardware.sane = {
     enable = true;
@@ -119,7 +129,7 @@ in
     };
   };
   # Since DHCP DNS is ignored, set servers explicitly (previously none were set).
-  networking.nameservers = [ "9.9.9.9" "149.112.112.112" ];
+  networking.nameservers = ["9.9.9.9" "149.112.112.112"];
   services.resolved = {
     enable = true;
     dnssec = "false";
@@ -131,7 +141,7 @@ in
     enable = true;
     openFirewall = true;
   };
-  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+  networking.firewall.trustedInterfaces = ["tailscale0"];
 
   # SSH only over Tailscale, keys only.
   # !! Add a key BEFORE rebuilding or you lock yourself out of SSH:
@@ -164,15 +174,17 @@ in
     algorithm = "zstd";
     memoryPercent = 50;
   };
-  security.pam.loginLimits = [{
-    domain = "@wheel";
-    item = "rtprio";
-    type = "-";
-    value = "99";
-  }];
+  security.pam.loginLimits = [
+    {
+      domain = "@wheel";
+      item = "rtprio";
+      type = "-";
+      value = "99";
+    }
+  ];
 
   # ── Storage ─────────────────────────────────────────────────────────
-  fileSystems."/run/media/zeni/Games"      = ntfsGameDrive "/dev/disk/by-uuid/4234549134548A35";
+  fileSystems."/run/media/zeni/Games" = ntfsGameDrive "/dev/disk/by-uuid/4234549134548A35";
   fileSystems."/run/media/zeni/More_Games" = ntfsGameDrive "/dev/disk/by-uuid/268A8B0839A3D291";
   # ── Shell / user ────────────────────────────────────────────────────
   programs.zsh = {
@@ -183,7 +195,7 @@ in
     promptInit = "source ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
     ohMyZsh = {
       enable = true;
-      plugins = [ "git" "sudo" ];   # no theme: powerlevel10k handles the prompt
+      plugins = ["git" "sudo"]; # no theme: powerlevel10k handles the prompt
     };
   };
   users.defaultUserShell = pkgs.zsh;
@@ -191,14 +203,14 @@ in
   users.users.zeni = {
     isNormalUser = true;
     description = "zeni";
-    extraGroups = [ "networkmanager" "wheel" ];
-    packages = with pkgs; [ kdePackages.kate ];
+    extraGroups = ["networkmanager" "wheel"];
+    packages = with pkgs; [kdePackages.kate];
   };
 
   # ── Nix ─────────────────────────────────────────────────────────────
   nixpkgs.config.allowUnfree = true;
   nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
+    experimental-features = ["nix-command" "flakes"];
     auto-optimise-store = true;
   };
   nix.gc = {
@@ -215,13 +227,14 @@ in
       DisableTelemetry = true;
       DisableFirefoxStudies = true;
       DontCheckDefaultBrowser = true;
-      OfferToSaveLogins = false;      # you use Proton Pass
+      OfferToSaveLogins = false; # you use Proton Pass
       FirefoxSuggest = {
         WebSuggestions = false;
         SponsoredSuggestions = false;
         ImproveSuggest = false;
       };
-      UserMessaging = {               # the "save the internet" nagging
+      UserMessaging = {
+        # the "save the internet" nagging
         ExtensionRecommendations = false;
         FeatureRecommendations = false;
         MoreFromMozilla = false;
@@ -237,16 +250,36 @@ in
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
-      stdenv.cc.cc zlib fuse glib
-      libx11 libxcursor libxi libxrandr libglvnd
+      stdenv.cc.cc
+      zlib
+      fuse
+      glib
+      libx11
+      libxcursor
+      libxi
+      libxrandr
+      libglvnd
     ];
   };
 
   # ── Packages ────────────────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
     # CLI / system
-    vim git wget curl ntfs3g pciutils fastfetch hyfetch htop btop
-    wl-clipboard xdg-utils libnotify
+    vim
+    git
+    wget
+    curl
+    ntfs3g
+    pciutils
+    fastfetch
+    hyfetch
+    htop
+    btop
+    wl-clipboard
+    xdg-utils
+    libnotify
+    nixd
+    alejandra
 
     # Chat (two Discord clients installed: pick one?)
     equibop
@@ -258,25 +291,55 @@ in
     fluffychat
     localsend
 
-    # Proton 
-    proton-pass protonmail-desktop proton-authenticator proton-vpn
+    # Proton
+    proton-pass
+    protonmail-desktop
+    proton-authenticator
+    proton-vpn
 
     # Media / creative / dev
-    obs-studio krita vlc audacity kdePackages.kdenlive upscayl
-    pear-desktop feishin easyeffects vscode alacritty cider-2 claude-code inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+    obs-studio
+    krita
+    vlc
+    audacity
+    kdePackages.kdenlive
+    upscayl
+    pear-desktop
+    feishin
+    easyeffects
+    vscode
+    zed-editor
+    alacritty
+    cider-2
+    claude-code
+    inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-     # Gaming / VR
-    lutris prismlauncher wayvr
+    # Gaming / VR
+    lutris
+    prismlauncher
+    wayvr
     (steam.override {
-      extraPkgs = p: with p; [
-        nspr nss atk at-spi2-atk at-spi2-core libxcomposite
-      ];
+      extraPkgs = p:
+        with p; [
+          nspr
+          nss
+          atk
+          at-spi2-atk
+          at-spi2-core
+          libxcomposite
+        ];
     }).run
     (appimage-run.override {
-      extraPkgs = pkgs: with pkgs; [
-        webkitgtk_4_1 libsoup_3 gtk3 glib-networking
-        gsettings-desktop-schemas libsecret udev
-      ];
+      extraPkgs = pkgs:
+        with pkgs; [
+          webkitgtk_4_1
+          libsoup_3
+          gtk3
+          glib-networking
+          gsettings-desktop-schemas
+          libsecret
+          udev
+        ];
     })
 
     # Helper scripts (unchanged)
