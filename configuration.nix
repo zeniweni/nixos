@@ -265,8 +265,13 @@ in
     obs-studio krita vlc audacity kdePackages.kdenlive upscayl
     pear-desktop feishin easyeffects vscode alacritty cider-2 claude-code inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-    # Gaming / VR
+     # Gaming / VR
     lutris prismlauncher wayvr
+    (steam.override {
+      extraPkgs = p: with p; [
+        nspr nss atk at-spi2-atk at-spi2-core libxcomposite
+      ];
+    }).run
     (appimage-run.override {
       extraPkgs = pkgs: with pkgs; [
         webkitgtk_4_1 libsoup_3 gtk3 glib-networking

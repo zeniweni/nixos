@@ -8,6 +8,7 @@
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    claude-desktop.url = "github:aaddrick/claude-desktop-debian";
   };
 
   outputs = { nixpkgs, catppuccin, ... }@inputs: {
@@ -16,7 +17,12 @@
       specialArgs = { inherit inputs; };
       modules = [
         catppuccin.nixosModules.catppuccin
-        ./configuration.nix   # already imports hardware-configuration.nix
+        ./configuration.nix
+        {
+          environment.systemPackages = [
+            inputs.claude-desktop.packages.x86_64-linux.default
+          ];
+        }
       ];
     };
   };
