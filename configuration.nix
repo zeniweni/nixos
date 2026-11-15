@@ -166,8 +166,6 @@ in {
   };
 
   # ── Performance / memory ────────────────────────────────────────────
-  # Gamemode already switches the governor during games, so this mostly
-  # costs idle power/heat. Consider removing.
   powerManagement.cpuFreqGovernor = "performance";
   zramSwap = {
     enable = true;
@@ -203,7 +201,7 @@ in {
   users.users.zeni = {
     isNormalUser = true;
     description = "zeni";
-    extraGroups = ["networkmanager" "wheel"];
+    extraGroups = ["networkmanager" "wheel" "input" "uinput"];
     packages = with pkgs; [kdePackages.kate];
   };
 
@@ -247,6 +245,30 @@ in {
 
   services.flatpak.enable = true;
 
+  # syncthing
+  services.syncthing = {
+    enable = true;
+    user = "zeni";
+    dataDir = "/home/zeni/syncthing"; # Default folder location for new shares
+    configDir = "/home/zeni/.config/syncthing";
+    openDefaultPorts = true;
+  };
+
+  # localsend
+  programs.localsend.enable = true;
+  programs.localsend.openFirewall = true;
+
+  # Sunshine configuration
+  services.sunshine = {
+    enable = true;
+    autoStart = true;
+    openFirewall = true;
+    capSysAdmin = true; # Needed for KMS/DRM display capture
+  };
+
+  # other stuff needed for Sunshine
+  hardware.uinput.enable = true;
+
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
@@ -289,7 +311,6 @@ in {
     })
     signal-desktop
     fluffychat
-    localsend
 
     # Proton
     proton-pass
