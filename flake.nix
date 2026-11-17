@@ -9,20 +9,32 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-desktop.url = "github:aaddrick/claude-desktop-debian";
+    osu-appimage = {
+      url = "https://github.com/ppy/osu/releases/latest/download/osu.AppImage";
+      flake = false;
+    };
   };
 
-  outputs = { nixpkgs, catppuccin, ... }@inputs: {
+  outputs = {
+    nixpkgs,
+    catppuccin,
+    ...
+  } @ inputs: {
     nixosConfigurations.pc = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      specialArgs = { inherit inputs; };
+      specialArgs = {inherit inputs;};
       modules = [
         catppuccin.nixosModules.catppuccin
         ./configuration.nix
-        {
+        ({pkgs, ...}: {
           environment.systemPackages = [
             inputs.claude-desktop.packages.x86_64-linux.default
+            (pkgs.osu-lazer-bin.overrideAttrs (oldAttrs: {
+              version = "latest";
+              src = inputs.osu-appimage;
+            }))
           ];
-        }
+        })
       ];
     };
   };

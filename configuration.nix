@@ -305,9 +305,9 @@ in {
 
     # Chat (two Discord clients installed: pick one?)
     equibop
-    (discord-ptb.override {
-      withOpenASAR = true;
-      withEquicord = true;
+    (discord.override {
+      withOpenASAR = false;
+      withEquicord = false;
     })
     signal-desktop
     fluffychat
@@ -339,6 +339,10 @@ in {
     lutris
     prismlauncher
     wayvr
+    (pkgs.osu-lazer-bin.overrideAttrs (oldAttrs: {
+      version = "latest";
+      src = inputs.osu-appimage;
+    }))
     (steam.override {
       extraPkgs = p:
         with p; [

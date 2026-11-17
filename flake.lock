@@ -136,11 +136,24 @@
         "type": "github"
       }
     },
+    "osu-appimage": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-0JhUaRQBuFNfgqKPrapC9KQiObXayvfY1mXmIA+0wlw=",
+        "type": "file",
+        "url": "https://github.com/ppy/osu/releases/latest/download/osu.AppImage"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://github.com/ppy/osu/releases/latest/download/osu.AppImage"
+      }
+    },
     "root": {
       "inputs": {
         "catppuccin": "catppuccin",
         "claude-desktop": "claude-desktop",
         "nixpkgs": "nixpkgs_3",
+        "osu-appimage": "osu-appimage",
         "zen-browser": "zen-browser"
       }
     },
