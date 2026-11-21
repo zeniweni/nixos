@@ -27,6 +27,12 @@
         catppuccin.nixosModules.catppuccin
         ./configuration.nix
         ({pkgs, ...}: {
+          nixpkgs.overlays = [
+            (final: prev: {
+              equibop = final.callPackage ./equibop.nix {};
+            })
+          ];
+
           environment.systemPackages = [
             inputs.claude-desktop.packages.x86_64-linux.default
             (pkgs.osu-lazer-bin.overrideAttrs (oldAttrs: {
