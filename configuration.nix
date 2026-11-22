@@ -164,24 +164,8 @@ in {
       }
     ];
     postUp = ''
-          ${pkgs.iproute2}/bin/ip route flush table 200 2>/dev/null || true
-          while read -r route; do
-            ${pkgs.iproute2}/bin/ip route replace $route dev enp8s0 table 200
-          done <<EOF
-      $(${pkgs.iproute2}/bin/ip route show dev enp8s0)
-      EOF
-          ${pkgs.iproute2}/bin/ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
-          ${pkgs.iproute2}/bin/ip rule add from 10.200.0.0/24 lookup 200 priority 10
-    '';
-    postDown = ''
-        ${pkgs.iproute2}/bin/ip route flush table 200 2>/dev/null || true
-        while read -r route; do
-          ${pkgs.iproute2}/bin/ip route replace $route dev enp8s0 table 200
-        done <<EOF
-      $(${pkgs.iproute2}/bin/ip route show dev enp8s0)
-      EOF
-        ${pkgs.iproute2}/bin/ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
-        ${pkgs.iproute2}/bin/ip rule add from 10.200.0.0/24 lookup 200 priority 10
+      ${pkgs.iproute2}/bin/ip rule del not fwmark 0xca6c lookup 51820 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip rule add not fwmark 0xca6c lookup 51820 priority 100
     '';
   };
 
@@ -235,9 +219,8 @@ in {
         $(ip route show dev enp8s0)
         EOF
 
-              ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
-              ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
-              ip rule add from 10.200.0.0/24 lookup 200 priority 10
+        ip rule del iif veth-host lookup 200 priority 10 2>/dev/null || true
+        ip rule add iif veth-host lookup 200 priority 10
 
               sysctl -w net.ipv4.ip_forward=1 >/dev/null
               iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
@@ -245,7 +228,7 @@ in {
       '';
       ExecStop = pkgs.writeShellScript "novpn-down" ''
         iptables -t nat -D POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || true
-        ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
+        ip rule del iif veth-host lookup 200 priority 10 2>/dev/null || true
         ip route flush table 200 2>/dev/null || true
         ip link del veth-host 2>/dev/null || true
         ip netns del novpn 2>/dev/null || true
