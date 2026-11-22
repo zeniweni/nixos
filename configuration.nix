@@ -365,8 +365,21 @@ in {
     # Chat (two Discord clients installed: pick one?)
     equibop
     (discord.override {
-      withOpenASAR = false;
+      withOpenASAR = true;
       withEquicord = true;
+      equicord = pkgs.equicord.overrideAttrs (old: rec {
+        version = "2026-11-18";
+        src = pkgs.fetchFromGitHub {
+          owner = "Equicord";
+          repo = "Equicord";
+          tag = version;
+          hash = "sha256-ZpFDQWCdxm8WGxaEhD5QvJlnqtsjoIXV/+PxQ2Qq9M0=";
+        };
+        pnpmDeps = old.pnpmDeps.overrideAttrs {
+          inherit version src;
+          outputHash = "sha256-rFxPEG/BvWUnI+nu1IAZAJxye6MRkoOGS9Afj2ksRK0=";
+        };
+      });
     })
     signal-desktop
     fluffychat
