@@ -186,6 +186,24 @@ in {
     rpc:       db files
   '';
 
+  networking.networkmanager.dispatcherScripts = [
+    {
+      type = "basic";
+      source = pkgs.writeShellScript "novpn-table200" ''
+        [ "$1" = "enp8s0" ] || exit 0
+        case "$2" in
+          up|dhcp4-change) ;;
+          *) exit 0 ;;
+        esac
+        export PATH=${lib.makeBinPath [pkgs.iproute2]}:$PATH
+        ip route flush table 200 2>/dev/null || true
+        ip route show dev enp8s0 | while read -r route; do
+          ip route replace $route dev enp8s0 table 200
+        done
+      '';
+    }
+  ];
+
   systemd.services.netns-novpn = {
     description = "Network namespace bypassing WireGuard";
     after = ["network-online.target" "wg-quick-proton-wg-yvr.service"];
