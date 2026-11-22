@@ -163,6 +163,16 @@ in {
         persistentKeepalive = 25;
       }
     ];
+    postUp = ''
+          ${pkgs.iproute2}/bin/ip route flush table 200 2>/dev/null || true
+          while read -r route; do
+            ${pkgs.iproute2}/bin/ip route replace $route dev enp8s0 table 200
+          done <<EOF
+      $(${pkgs.iproute2}/bin/ip route show dev enp8s0)
+      EOF
+          ${pkgs.iproute2}/bin/ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
+          ${pkgs.iproute2}/bin/ip rule add from 10.200.0.0/24 lookup 200 priority 10
+    '';
   };
 
   # Required so full-tunnel wg-quick replies aren't dropped by strict rpfilter
@@ -175,43 +185,42 @@ in {
     description = "Network namespace bypassing WireGuard";
     after = ["network-online.target" "wg-quick-proton-wg-yvr.service"];
     wants = ["network-online.target"];
-    partOf = ["wg-quick-proton-wg-yvr.service"];
-    wantedBy = ["multi-user.target" "wg-quick-proton-wg-yvr.service"];
-    path = with pkgs; [iproute2 iptables procps gawk];
+    wantedBy = ["multi-user.target"];
+    path = with pkgs; [iproute2 iptables procps];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "novpn-up" ''
-        set -e
-        ip netns del novpn 2>/dev/null || true
-        ip link del veth-host 2>/dev/null || true
+              set -e
+              ip netns del novpn 2>/dev/null || true
+              ip link del veth-host 2>/dev/null || true
 
-        ip netns add novpn
-        ip -n novpn link set lo up
-        ip netns exec novpn sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null
+              ip netns add novpn
+              ip -n novpn link set lo up
+              ip netns exec novpn sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null
 
-        ip link add veth-host type veth peer name veth-novpn
-        ip link set veth-novpn netns novpn
-        ip addr add 10.200.0.1/24 dev veth-host
-        ip link set veth-host up
-        ip -n novpn addr add 10.200.0.2/24 dev veth-novpn
-        ip -n novpn link set veth-novpn up
-        ip -n novpn route add default via 10.200.0.1
+              ip link add veth-host type veth peer name veth-novpn
+              ip link set veth-novpn netns novpn
+              ip addr add 10.200.0.1/24 dev veth-host
+              ip link set veth-host up
+              ip -n novpn addr add 10.200.0.2/24 dev veth-novpn
+              ip -n novpn link set veth-novpn up
+              ip -n novpn route add default via 10.200.0.1
 
-        ip route flush table 200 2>/dev/null || true
-        while read -r route; do
-          ip route replace $route dev enp8s0 table 200
-        done <<EOF
+              ip route flush table 200 2>/dev/null || true
+              while read -r route; do
+                ip route replace $route dev enp8s0 table 200
+              done <<EOF
         $(ip route show dev enp8s0)
         EOF
 
-        ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
-        ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
-        ip rule add from 10.200.0.0/24 lookup 200 priority 10
+              ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
+              ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
+              ip rule add from 10.200.0.0/24 lookup 200 priority 10
 
-        sysctl -w net.ipv4.ip_forward=1 >/dev/null
-        iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
-          iptables -t nat -A POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE
+              sysctl -w net.ipv4.ip_forward=1 >/dev/null
+              iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
+                iptables -t nat -A POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE
       '';
       ExecStop = pkgs.writeShellScript "novpn-down" ''
         iptables -t nat -D POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || true
@@ -222,22 +231,6 @@ in {
       '';
     };
   };
-
-  # ── Performance / memory ────────────────────────────────────────────
-  powerManagement.cpuFreqGovernor = "performance";
-  zramSwap = {
-    enable = true;
-    algorithm = "zstd";
-    memoryPercent = 50;
-  };
-  security.pam.loginLimits = [
-    {
-      domain = "@wheel";
-      item = "rtprio";
-      type = "-";
-      value = "99";
-    }
-  ];
 
   security.sudo.extraRules = [
     # delete if you won't use novpn
