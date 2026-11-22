@@ -435,7 +435,8 @@ in {
           at-spi2-core
           libxcomposite
         ];
-    }).run
+    })
+
     (appimage-run.override {
       extraPkgs = pkgs:
         with pkgs; [
