@@ -128,41 +128,88 @@ in {
       "ipv6.ignore-auto-dns" = true;
     };
   };
-  # Since DHCP DNS is ignored, set servers explicitly (previously none were set).
   networking.nameservers = ["9.9.9.9" "149.112.112.112"];
   services.resolved = {
     enable = true;
-    dnssec = "false";
-    settings.Resolve.StaleRetentionSec = "86400";
+    settings.Resolve = {
+      DNSSEC = "false";
+      StaleRetentionSec = "86400";
+    };
   };
 
   networking.hostName = "pc";
+
+  # Keep Tailscale installed without running tailscaled at boot.
+  # When needed, start it with: sudo systemctl start tailscaled
   services.tailscale = {
     enable = true;
     openFirewall = true;
   };
+  systemd.services.tailscaled.wantedBy = lib.mkForce [];
   networking.firewall.trustedInterfaces = ["tailscale0"];
 
-  # SSH only over Tailscale, keys only.
-  # !! Add a key BEFORE rebuilding or you lock yourself out of SSH:
-  # users.users.zeni.openssh.authorizedKeys.keys = [ "ssh-ed25519 AAAA..." ];
-  services.openssh = {
-    enable = true;
-    openFirewall = false;
-    settings.PasswordAuthentication = false;
+  # Proton VPN native WireGuard (manual toggle: sudo systemctl start wg-quick-proton-wg-yvr)
+  networking.wg-quick.interfaces.proton-wg-yvr = {
+    autostart = false;
+    address = ["10.2.0.2/32"];
+    dns = ["10.2.0.1"];
+    privateKeyFile = "/etc/wireguard/protonvan.key";
+    mtu = 1420;
+    peers = [
+      {
+        publicKey = "/au00CCs+5nKtECW1UbKzZogbiUGouQGfBsJDDw1U1U=";
+        allowedIPs = ["0.0.0.0/0" "::/0"];
+        endpoint = "89.222.98.35:51820";
+        persistentKeepalive = 25;
+      }
+    ];
   };
 
-  # ── Gaming / VR ─────────────────────────────────────────────────────
-  programs.steam = {
-    enable = true;
-    remotePlay.openFirewall = true;
-    dedicatedServer.openFirewall = true;
-  };
-  programs.gamescope.enable = true;
-  programs.gamemode.enable = true;
-  services.wivrn = {
-    enable = true;
-    openFirewall = true;
+  # Required so full-tunnel wg-quick replies aren't dropped by strict rpfilter
+  networking.firewall.checkReversePath = "loose";
+
+  # "novpn" split-tunnel namespace
+  environment.etc."netns/novpn/resolv.conf".text = "nameserver 9.9.9.9\n";
+
+  systemd.services.netns-novpn = {
+    description = "Network namespace bypassing WireGuard";
+    wantedBy = ["multi-user.target"];
+    path = with pkgs; [iproute2 iptables procps];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = pkgs.writeShellScript "novpn-up" ''
+        set -e
+        ip netns del novpn 2>/dev/null || true
+        ip link del veth-host 2>/dev/null || true
+
+        ip netns add novpn
+        ip -n novpn link set lo up
+        ip netns exec novpn sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null
+
+        ip link add veth-host type veth peer name veth-novpn
+        ip link set veth-novpn netns novpn
+        ip addr add 10.200.0.1/24 dev veth-host
+        ip link set veth-host up
+        ip -n novpn addr add 10.200.0.2/24 dev veth-novpn
+        ip -n novpn link set veth-novpn up
+        ip -n novpn route add default via 10.200.0.1
+
+        # Must win over wg-quick's rules (32764/32765)
+        ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
+        ip rule add from 10.200.0.0/24 lookup main priority 100
+
+        sysctl -w net.ipv4.ip_forward=1 >/dev/null
+        iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
+          iptables -t nat -A POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE
+      '';
+      ExecStop = pkgs.writeShellScript "novpn-down" ''
+        iptables -t nat -D POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || true
+        ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
+        ip link del veth-host 2>/dev/null || true
+        ip netns del novpn 2>/dev/null || true
+      '';
+    };
   };
 
   # ── Performance / memory ────────────────────────────────────────────
@@ -181,6 +228,18 @@ in {
     }
   ];
 
+  security.sudo.extraRules = [
+    # delete if you won't use novpn
+    {
+      users = ["zeni"];
+      commands = [
+        {
+          command = "/run/current-system/sw/bin/novpn";
+          options = ["NOPASSWD" "SETENV"];
+        }
+      ];
+    }
+  ];
   # ── Storage ─────────────────────────────────────────────────────────
   fileSystems."/run/media/zeni/Games" = ntfsGameDrive "/dev/disk/by-uuid/4234549134548A35";
   fileSystems."/run/media/zeni/More_Games" = ntfsGameDrive "/dev/disk/by-uuid/268A8B0839A3D291";
@@ -307,7 +366,7 @@ in {
     equibop
     (discord.override {
       withOpenASAR = false;
-      withEquicord = false;
+      withEquicord = true;
     })
     signal-desktop
     fluffychat
@@ -316,7 +375,17 @@ in {
     proton-pass
     protonmail-desktop
     proton-authenticator
-    proton-vpn
+    proton-vpn # kind of useless right now; still okay for picking different locations
+    (pkgs.writeShellScriptBin "novpn" ''
+      if [ "$(id -u)" -ne 0 ]; then
+        exec sudo --preserve-env=WAYLAND_DISPLAY,DISPLAY,DBUS_SESSION_BUS_ADDRESS,XDG_RUNTIME_DIR "$0" "$@"
+      fi
+      REAL_USER="''${SUDO_USER:-zeni}"
+      exec ip netns exec novpn sudo -u "$REAL_USER" \
+        --preserve-env=WAYLAND_DISPLAY,DISPLAY,DBUS_SESSION_BUS_ADDRESS \
+        env XDG_RUNTIME_DIR="/run/user/$(id -u "$REAL_USER")" \
+        "$@"
+    '')
 
     # Media / creative / dev
     obs-studio
