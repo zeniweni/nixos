@@ -173,6 +173,16 @@ in {
           ${pkgs.iproute2}/bin/ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
           ${pkgs.iproute2}/bin/ip rule add from 10.200.0.0/24 lookup 200 priority 10
     '';
+    postDown = ''
+        ${pkgs.iproute2}/bin/ip route flush table 200 2>/dev/null || true
+        while read -r route; do
+          ${pkgs.iproute2}/bin/ip route replace $route dev enp8s0 table 200
+        done <<EOF
+      $(${pkgs.iproute2}/bin/ip route show dev enp8s0)
+      EOF
+        ${pkgs.iproute2}/bin/ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
+        ${pkgs.iproute2}/bin/ip rule add from 10.200.0.0/24 lookup 200 priority 10
+    '';
   };
 
   # Required so full-tunnel wg-quick replies aren't dropped by strict rpfilter
@@ -180,6 +190,17 @@ in {
 
   # "novpn" split-tunnel namespace
   environment.etc."netns/novpn/resolv.conf".text = "nameserver 9.9.9.9\n";
+  environment.etc."netns/novpn/nsswitch.conf".text = ''
+    passwd:    files systemd
+    group:     files systemd
+    shadow:    files
+    hosts:     files dns myhostname
+    networks:  files
+    protocols: db files
+    services:  db files
+    ethers:    db files
+    rpc:       db files
+  '';
 
   systemd.services.netns-novpn = {
     description = "Network namespace bypassing WireGuard";
