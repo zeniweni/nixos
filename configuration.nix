@@ -173,8 +173,11 @@ in {
 
   systemd.services.netns-novpn = {
     description = "Network namespace bypassing WireGuard";
-    wantedBy = ["multi-user.target"];
-    path = with pkgs; [iproute2 iptables procps];
+    after = ["network-online.target" "wg-quick-proton-wg-yvr.service"];
+    wants = ["network-online.target"];
+    partOf = ["wg-quick-proton-wg-yvr.service"];
+    wantedBy = ["multi-user.target" "wg-quick-proton-wg-yvr.service"];
+    path = with pkgs; [iproute2 iptables procps gawk];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
@@ -195,9 +198,16 @@ in {
         ip -n novpn link set veth-novpn up
         ip -n novpn route add default via 10.200.0.1
 
-        # Must win over wg-quick's rules (32764/32765)
+        ip route flush table 200 2>/dev/null || true
+        while read -r route; do
+          ip route replace $route dev enp8s0 table 200
+        done <<EOF
+        $(ip route show dev enp8s0)
+        EOF
+
         ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
-        ip rule add from 10.200.0.0/24 lookup main priority 100
+        ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
+        ip rule add from 10.200.0.0/24 lookup 200 priority 10
 
         sysctl -w net.ipv4.ip_forward=1 >/dev/null
         iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
@@ -205,7 +215,8 @@ in {
       '';
       ExecStop = pkgs.writeShellScript "novpn-down" ''
         iptables -t nat -D POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || true
-        ip rule del from 10.200.0.0/24 lookup main priority 100 2>/dev/null || true
+        ip rule del from 10.200.0.0/24 lookup 200 priority 10 2>/dev/null || true
+        ip route flush table 200 2>/dev/null || true
         ip link del veth-host 2>/dev/null || true
         ip netns del novpn 2>/dev/null || true
       '';
@@ -416,6 +427,7 @@ in {
     cider-2
     claude-code
     inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+    renpy
 
     # Gaming / VR
     lutris
