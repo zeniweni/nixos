@@ -254,6 +254,22 @@ in {
     };
   };
 
+  # ── Performance / memory ────────────────────────────────────────────
+  powerManagement.cpuFreqGovernor = "performance";
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+  };
+  security.pam.loginLimits = [
+    {
+      domain = "@wheel";
+      item = "rtprio";
+      type = "-";
+      value = "99";
+    }
+  ];
+
   security.sudo.extraRules = [
     # delete if you won't use novpn
     {

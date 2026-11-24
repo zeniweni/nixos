@@ -9,6 +9,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-desktop.url = "github:aaddrick/claude-desktop-debian";
+    codex-desktop = {
+      url = "github:ilysenko/codex-desktop-linux";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     osu-appimage = {
       url = "https://github.com/ppy/osu/releases/latest/download/osu.AppImage";
       flake = false;
@@ -35,6 +39,7 @@
 
           environment.systemPackages = [
             inputs.claude-desktop.packages.x86_64-linux.default
+            inputs.codex-desktop.packages.x86_64-linux.default
             (pkgs.osu-lazer-bin.overrideAttrs (oldAttrs: {
               version = "latest";
               src = inputs.osu-appimage;
