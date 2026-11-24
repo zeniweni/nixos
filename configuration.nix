@@ -214,39 +214,47 @@ in {
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "novpn-up" ''
-              set -e
-              ip netns del novpn 2>/dev/null || true
-              ip link del veth-host 2>/dev/null || true
+        set -e
+        ip netns del novpn 2>/dev/null || true
+        ip link del veth-host 2>/dev/null || true
 
-              ip netns add novpn
-              ip -n novpn link set lo up
-              ip netns exec novpn sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null
+        ip netns add novpn
+        ip -n novpn link set lo up
+        ip netns exec novpn sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null
 
-              ip link add veth-host type veth peer name veth-novpn
-              ip link set veth-novpn netns novpn
-              ip addr add 10.200.0.1/24 dev veth-host
-              ip link set veth-host up
-              ip -n novpn addr add 10.200.0.2/24 dev veth-novpn
-              ip -n novpn link set veth-novpn up
-              ip -n novpn route add default via 10.200.0.1
+        ip link add veth-host type veth peer name veth-novpn
+        ip link set veth-novpn netns novpn
+        ip addr add 10.200.0.1/24 dev veth-host
+        ip link set veth-host up
+        ip -n novpn addr add 10.200.0.2/24 dev veth-novpn
+        ip -n novpn link set veth-novpn up
+        ip -n novpn route add default via 10.200.0.1
 
-              ip route flush table 200 2>/dev/null || true
-              while read -r route; do
-                ip route replace $route dev enp8s0 table 200
-              done <<EOF
+        ip route flush table 200 2>/dev/null || true
+        while read -r route; do
+          ip route replace $route dev enp8s0 table 200
+        done <<EOF
         $(ip route show dev enp8s0)
         EOF
 
         ip rule del iif veth-host lookup 200 priority 10 2>/dev/null || true
         ip rule add iif veth-host lookup 200 priority 10
 
-              sysctl -w net.ipv4.ip_forward=1 >/dev/null
-              iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
-                iptables -t nat -A POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE
+        # NEW: Prevent WireGuard from intercepting return traffic
+        ip rule del to 10.200.0.0/24 lookup main priority 20 2>/dev/null || true
+        ip rule add to 10.200.0.0/24 lookup main priority 20
+
+        sysctl -w net.ipv4.ip_forward=1 >/dev/null
+        iptables -t nat -C POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || \
+          iptables -t nat -A POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE
       '';
       ExecStop = pkgs.writeShellScript "novpn-down" ''
         iptables -t nat -D POSTROUTING -s 10.200.0.0/24 ! -o veth-host -j MASQUERADE 2>/dev/null || true
         ip rule del iif veth-host lookup 200 priority 10 2>/dev/null || true
+
+        # NEW: Clean up the return traffic rule
+        ip rule del to 10.200.0.0/24 lookup main priority 20 2>/dev/null || true
+
         ip route flush table 200 2>/dev/null || true
         ip link del veth-host 2>/dev/null || true
         ip netns del novpn 2>/dev/null || true
@@ -410,12 +418,12 @@ in {
       withOpenASAR = true;
       withEquicord = true;
       equicord = pkgs.equicord.overrideAttrs (old: rec {
-        version = "2026-11-18";
+        version = "2026-11-24";
         src = pkgs.fetchFromGitHub {
           owner = "Equicord";
           repo = "Equicord";
           tag = version;
-          hash = "sha256-ZpFDQWCdxm8WGxaEhD5QvJlnqtsjoIXV/+PxQ2Qq9M0=";
+          hash = "sha256-ts0DuyuNRvWKQ30Jbr7f+ZrFVrnTmrW3iG89j3GzKJs=";
         };
         pnpmDeps = old.pnpmDeps.overrideAttrs {
           inherit version src;
