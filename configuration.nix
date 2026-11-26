@@ -152,7 +152,7 @@ in {
   networking.wg-quick.interfaces.proton-wg-yvr = {
     autostart = true;
     address = ["10.2.0.2/32"];
-    dns = ["10.2.0.1"];
+    dns = ["192.168.1.202"];
     privateKeyFile = "/etc/wireguard/protonvan.key";
     mtu = 1420;
     peers = [
@@ -469,6 +469,7 @@ in {
     renpy
 
     # Gaming / VR
+    steam-run
     lutris
     prismlauncher
     wayvr
