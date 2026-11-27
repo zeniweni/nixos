@@ -164,8 +164,14 @@ in {
       }
     ];
     postUp = ''
-      ${pkgs.iproute2}/bin/ip rule del not fwmark 0xca6c lookup 51820 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip rule add not fwmark 0xca6c lookup 51820 priority 100
+      # Keep novpn's rules (10 and 20) first and check LAN routes before the tunnel.
+      ip=${pkgs.iproute2}/bin/ip
+      mark=$(${pkgs.wireguard-tools}/bin/wg show proton-wg-yvr fwmark)
+      table=$((mark))
+      "$ip" -4 rule del lookup main suppress_prefixlength 0
+      "$ip" -4 rule add priority 100 lookup main suppress_prefixlength 0
+      "$ip" -4 rule del not fwmark "$mark" lookup "$table"
+      "$ip" -4 rule add priority 101 not fwmark "$mark" lookup "$table"
     '';
   };
 
