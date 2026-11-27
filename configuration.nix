@@ -378,6 +378,10 @@ in {
   # other stuff needed for Sunshine
   hardware.uinput.enable = true;
 
+  # temporary
+  # iOS USB connectivity
+  services.usbmuxd.enable = true;
+
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
