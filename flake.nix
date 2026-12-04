@@ -23,13 +23,14 @@
     nixpkgs,
     catppuccin,
     ...
-  } @ inputs: {
-    nixosConfigurations.pc = nixpkgs.lib.nixosSystem {
+  } @ inputs: let
+    mkSystem = extraModules: nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = {inherit inputs;};
       modules = [
         catppuccin.nixosModules.catppuccin
         ./configuration.nix
+      ] ++ extraModules ++ [
         ({pkgs, ...}: {
           nixpkgs.overlays = [
             (final: prev: {
@@ -48,5 +49,8 @@
         })
       ];
     };
+  in {
+    nixosConfigurations.pc = mkSystem [./signed-zen.nix];
+    nixosConfigurations.pc-eac = mkSystem [./opensuse-flake];
   };
 }

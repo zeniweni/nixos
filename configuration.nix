@@ -4,6 +4,32 @@
   inputs,
   ...
 }: let
+  refreshNovpnRoutes = pkgs.writeShellScript "refresh-novpn-routes" ''
+    set -efu
+    export PATH=${lib.makeBinPath [pkgs.iproute2]}:$PATH
+    routes=$(ip -4 route show table main dev enp8s0)
+    ip -4 route flush table 200 2>/dev/null || true
+
+    # Install directly connected routes before routes that use a gateway.
+    for pass in direct gateway; do
+      while read -r route; do
+        [ -n "$route" ] || continue
+        case " $route " in
+          *" via "*) kind=gateway ;;
+          *) kind=direct ;;
+        esac
+        [ "$kind" = "$pass" ] || continue
+        # The wired gateway may have no connected route in the main table.
+        if [ "$kind" = gateway ]; then
+          read -r _ via gateway _ <<< "$route"
+          if [ "$via" = via ]; then
+            ip -4 route replace "$gateway/32" dev enp8s0 scope link table 200
+          fi
+        fi
+        ip -4 route replace $route dev enp8s0 table 200
+      done <<< "$routes"
+    done
+  '';
   ntfsGameDrive = device: {
     inherit device;
     fsType = "ntfs-3g";
@@ -201,11 +227,7 @@ in {
           up|dhcp4-change) ;;
           *) exit 0 ;;
         esac
-        export PATH=${lib.makeBinPath [pkgs.iproute2]}:$PATH
-        ip route flush table 200 2>/dev/null || true
-        ip route show dev enp8s0 | while read -r route; do
-          ip route replace $route dev enp8s0 table 200
-        done
+        exec ${refreshNovpnRoutes}
       '';
     }
   ];
@@ -236,12 +258,7 @@ in {
         ip -n novpn link set veth-novpn up
         ip -n novpn route add default via 10.200.0.1
 
-        ip route flush table 200 2>/dev/null || true
-        while read -r route; do
-          ip route replace $route dev enp8s0 table 200
-        done <<EOF
-        $(ip route show dev enp8s0)
-        EOF
+        ${refreshNovpnRoutes}
 
         ip rule del iif veth-host lookup 200 priority 10 2>/dev/null || true
         ip rule add iif veth-host lookup 200 priority 10
@@ -509,6 +526,10 @@ in {
           gsettings-desktop-schemas
           libsecret
           udev
+          libva
+          (lib.hiPrio (writeShellScriptBin "xdg-open" ''
+            exec /home/zeni/.local/lib/sunbird-fix/xdg-open "$@"
+          ''))
         ];
     })
 
