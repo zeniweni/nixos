@@ -419,7 +419,8 @@ in {
   # temporary
   # iOS USB connectivity
   services.usbmuxd.enable = true;
-
+  # gpu capture since the portal is broken
+  programs.gpu-screen-recorder.enable = false;
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
@@ -475,7 +476,7 @@ in {
     })
     signal-desktop
     (cosmic-ext-applet-sysinfo.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [ ./sysinfo-prefer-tdie.patch ];
+      patches = (old.patches or []) ++ [./sysinfo-prefer-tdie.patch];
     }))
     fluffychat
 
