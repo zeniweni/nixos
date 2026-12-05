@@ -474,6 +474,9 @@ in {
       });
     })
     signal-desktop
+    (cosmic-ext-applet-sysinfo.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [ ./sysinfo-prefer-tdie.patch ];
+    }))
     fluffychat
 
     # Proton
