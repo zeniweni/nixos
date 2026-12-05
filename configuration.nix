@@ -107,13 +107,17 @@ in {
       variant = "";
     };
   };
-  services.displayManager.sddm.enable = true;
-  services.desktopManager.plasma6.enable = true;
+  # KDE
+  services.displayManager.sddm.enable = false;
+  services.desktopManager.plasma6.enable = false;
   programs.kdeconnect.enable = true;
+
+  services.displayManager.gdm.enable = true;
+  services.desktopManager.cosmic.enable = true;
 
   # Secret Service: this competes with KWallet. Left as-is since I don't know
   # which your apps use. If Signal/Proton apps work fine, try removing it.
-  services.gnome.gnome-keyring.enable = false;
+  services.gnome.gnome-keyring.enable = true;
 
   fonts.packages = with pkgs; [
     nerd-fonts.jetbrains-mono
@@ -164,6 +168,17 @@ in {
   };
 
   networking.hostName = "pc";
+
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    settings = {
+      AllowUsers = ["zeni"];
+      PermitRootLogin = "no";
+      PasswordAuthentication = true;
+    };
+  };
+  networking.firewall.interfaces.enp8s0.allowedTCPPorts = [22];
 
   # Keep Tailscale installed without running tailscaled at boot.
   # When needed, start it with: sudo systemctl start tailscaled
