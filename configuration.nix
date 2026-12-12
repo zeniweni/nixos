@@ -518,6 +518,7 @@ in {
     steam-run
     lutris
     prismlauncher
+    wivrn
     wayvr
     (pkgs.osu-lazer-bin.overrideAttrs (oldAttrs: {
       version = "latest";
