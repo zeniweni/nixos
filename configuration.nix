@@ -115,6 +115,14 @@ in {
   services.displayManager.gdm.enable = true;
   services.desktopManager.cosmic.enable = true;
 
+  programs.labwc.enable = true;
+  services.displayManager.defaultSession = "labwc";
+  security.pam.services.swaylock = {};
+  xdg.portal.config.labwc.default = [ "wlr" "gtk" ];
+  xdg.portal.wlr.settings.screencast.chooser_type = "dmenu";
+  xdg.portal.wlr.settings.screencast.chooser_cmd =
+    "${pkgs.rofi}/bin/rofi -dmenu -i -p 'Select a monitor'";
+
   # Secret Service: this competes with KWallet. Left as-is since I don't know
   # which your apps use. If Signal/Proton apps work fine, try removing it.
   services.gnome.gnome-keyring.enable = true;
@@ -438,6 +446,21 @@ in {
 
   # ── Packages ────────────────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
+    # Labwc session
+    waybar
+    mako
+    rofi
+    alacritty
+    swaybg
+    swayidle
+    swaylock
+    wlr-randr
+    cliphist
+    grim
+    slurp
+    playerctl
+    kdePackages.polkit-kde-agent-1
+
     # CLI / system
     vim
     git
