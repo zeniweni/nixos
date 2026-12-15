@@ -4,6 +4,16 @@
   inputs,
   ...
 }: let
+  wireguardRoutePriority = interface: ''
+    # Keep novpn's rules (10 and 20) first and check LAN routes before the tunnel.
+    ip=${pkgs.iproute2}/bin/ip
+    mark=$(${pkgs.wireguard-tools}/bin/wg show ${interface} fwmark)
+    table=$((mark))
+    "$ip" -4 rule del lookup main suppress_prefixlength 0
+    "$ip" -4 rule add priority 100 lookup main suppress_prefixlength 0
+    "$ip" -4 rule del not fwmark "$mark" lookup "$table"
+    "$ip" -4 rule add priority 101 not fwmark "$mark" lookup "$table"
+  '';
   refreshNovpnRoutes = pkgs.writeShellScript "refresh-novpn-routes" ''
     set -efu
     export PATH=${lib.makeBinPath [pkgs.iproute2]}:$PATH
@@ -212,16 +222,17 @@ in {
         persistentKeepalive = 25;
       }
     ];
-    postUp = ''
-      # Keep novpn's rules (10 and 20) first and check LAN routes before the tunnel.
-      ip=${pkgs.iproute2}/bin/ip
-      mark=$(${pkgs.wireguard-tools}/bin/wg show proton-wg-yvr fwmark)
-      table=$((mark))
-      "$ip" -4 rule del lookup main suppress_prefixlength 0
-      "$ip" -4 rule add priority 100 lookup main suppress_prefixlength 0
-      "$ip" -4 rule del not fwmark "$mark" lookup "$table"
-      "$ip" -4 rule add priority 101 not fwmark "$mark" lookup "$table"
-    '';
+    postUp = wireguardRoutePriority "proton-wg-yvr";
+  };
+
+  networking.wg-quick.interfaces.windscribe-yvr = {
+    autostart = false;
+    configFile = "/etc/wireguard/windscribe-yvr.conf";
+  };
+  systemd.services.wg-quick-windscribe-yvr = {
+    postStart = wireguardRoutePriority "windscribe-yvr";
+    conflicts = ["wg-quick-proton-wg-yvr.service"];
+    after = ["wg-quick-proton-wg-yvr.service"];
   };
 
   # Required so full-tunnel wg-quick replies aren't dropped by strict rpfilter

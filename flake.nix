@@ -13,6 +13,7 @@
       url = "github:ilysenko/codex-desktop-linux";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    antigravity-nix.url = "github:jacopone/antigravity-nix";
     osu-appimage = {
       url = "https://github.com/ppy/osu/releases/latest/download/osu.AppImage";
       flake = false;
@@ -50,7 +51,14 @@
       ];
     };
   in {
-    nixosConfigurations.pc = mkSystem [./signed-zen.nix];
+    nixosConfigurations.pc = mkSystem [
+      ./signed-zen.nix
+      {
+        environment.systemPackages = [
+          inputs.antigravity-nix.packages.x86_64-linux.default
+        ];
+      }
+    ];
     nixosConfigurations.pc-eac = mkSystem [./opensuse-flake];
   };
 }
