@@ -13,7 +13,10 @@
       url = "github:ilysenko/codex-desktop-linux";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    antigravity-nix.url = "github:jacopone/antigravity-nix";
+    antigravity-nix = {
+      url = "github:jacopone/antigravity-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     osu-appimage = {
       url = "https://github.com/ppy/osu/releases/latest/download/osu.AppImage";
       flake = false;

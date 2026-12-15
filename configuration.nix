@@ -128,10 +128,9 @@ in {
   programs.labwc.enable = true;
   services.displayManager.defaultSession = "labwc";
   security.pam.services.swaylock = {};
-  xdg.portal.config.labwc.default = [ "wlr" "gtk" ];
+  xdg.portal.config.labwc.default = ["wlr" "gtk"];
   xdg.portal.wlr.settings.screencast.chooser_type = "dmenu";
-  xdg.portal.wlr.settings.screencast.chooser_cmd =
-    "${pkgs.rofi}/bin/rofi -dmenu -i -p 'Select a monitor'";
+  xdg.portal.wlr.settings.screencast.chooser_cmd = "${pkgs.rofi}/bin/rofi -dmenu -i -p 'Select a monitor'";
 
   # Secret Service: this competes with KWallet. Left as-is since I don't know
   # which your apps use. If Signal/Proton apps work fine, try removing it.
@@ -367,7 +366,7 @@ in {
   users.users.zeni = {
     isNormalUser = true;
     description = "zeni";
-    extraGroups = ["networkmanager" "wheel" "input" "uinput"];
+    extraGroups = ["networkmanager" "wheel" "input" "uinput" "libvirtd"];
     packages = with pkgs; [kdePackages.kate];
   };
 
@@ -438,8 +437,16 @@ in {
   # temporary
   # iOS USB connectivity
   services.usbmuxd.enable = true;
-  # gpu capture since the portal is broken
-  programs.gpu-screen-recorder.enable = false;
+  # VM
+  virtualisation.libvirtd = {
+    enable = true;
+    qemu = {
+      package = pkgs.qemu_kvm;
+      vhostUserPackages = [pkgs.virtiofsd];
+    };
+  };
+
+  programs.virt-manager.enable = true;
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
