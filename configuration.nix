@@ -474,6 +474,7 @@ in {
     libnotify
     nixd
     alejandra
+    python3
 
     # Chat (two Discord clients installed: pick one?)
     equibop
