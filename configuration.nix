@@ -538,6 +538,7 @@ in {
     '')
 
     # Media / creative / dev
+    gh
     obs-studio
     krita
     vlc
