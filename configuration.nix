@@ -206,33 +206,12 @@ in {
   systemd.services.tailscaled.wantedBy = lib.mkForce [];
   networking.firewall.trustedInterfaces = ["tailscale0"];
 
-  # Proton VPN native WireGuard (manual toggle: sudo systemctl start wg-quick-proton-wg-yvr)
-  networking.wg-quick.interfaces.proton-wg-yvr = {
-    autostart = true;
-    address = ["10.2.0.2/32"];
-    dns = ["192.168.1.202"];
-    privateKeyFile = "/etc/wireguard/protonvan.key";
-    mtu = 1420;
-    peers = [
-      {
-        publicKey = "/au00CCs+5nKtECW1UbKzZogbiUGouQGfBsJDDw1U1U=";
-        allowedIPs = ["0.0.0.0/0" "::/0"];
-        endpoint = "89.222.98.35:51820";
-        persistentKeepalive = 25;
-      }
-    ];
-    postUp = wireguardRoutePriority "proton-wg-yvr";
-  };
-
+  # Windscribe Vancouver full-tunnel WireGuard.
   networking.wg-quick.interfaces.windscribe-yvr = {
-    autostart = false;
+    autostart = true;
     configFile = "/etc/wireguard/windscribe-yvr.conf";
   };
-  systemd.services.wg-quick-windscribe-yvr = {
-    postStart = wireguardRoutePriority "windscribe-yvr";
-    conflicts = ["wg-quick-proton-wg-yvr.service"];
-    after = ["wg-quick-proton-wg-yvr.service"];
-  };
+  systemd.services.wg-quick-windscribe-yvr.postStart = wireguardRoutePriority "windscribe-yvr";
 
   # Required so full-tunnel wg-quick replies aren't dropped by strict rpfilter
   networking.firewall.checkReversePath = "loose";
@@ -267,7 +246,7 @@ in {
 
   systemd.services.netns-novpn = {
     description = "Network namespace bypassing WireGuard";
-    after = ["network-online.target" "wg-quick-proton-wg-yvr.service"];
+    after = ["network-online.target" "wg-quick-windscribe-yvr.service"];
     wants = ["network-online.target"];
     wantedBy = ["multi-user.target"];
     path = with pkgs; [iproute2 iptables procps];
@@ -525,7 +504,6 @@ in {
     proton-pass
     protonmail-desktop
     proton-authenticator
-    proton-vpn # kind of useless right now; still okay for picking different locations
     (pkgs.writeShellScriptBin "novpn" ''
       if [ "$(id -u)" -ne 0 ]; then
         exec sudo --preserve-env=WAYLAND_DISPLAY,DISPLAY,DBUS_SESSION_BUS_ADDRESS,XDG_RUNTIME_DIR "$0" "$@"
@@ -540,6 +518,7 @@ in {
     # Media / creative / dev
     gh
     obs-studio
+    google-chrome
     krita
     vlc
     audacity
