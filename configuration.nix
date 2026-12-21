@@ -455,6 +455,7 @@ in {
     cliphist
     grim
     slurp
+    wayfreeze
     playerctl
     kdePackages.polkit-kde-agent-1
 
@@ -519,7 +520,7 @@ in {
     # Media / creative / dev
     gh
     obs-studio
-    google-chrome
+    inputs.browser-previews.packages.${pkgs.stdenv.hostPlatform.system}.google-chrome-beta
     krita
     vlc
     audacity
