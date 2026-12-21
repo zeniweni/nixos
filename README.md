@@ -5,8 +5,6 @@ screenshot will be added eventually. im just too eepy 💤
 
 - **wm:** labwc (default) / cosmic — waybar, rofi, mako, alacritty
 - **theme:** catppuccin frappé (blue)
-- **browser:** chrome beta (`browser-previews`)
-- **hardware:** intel hw accel + microcode
 - **power:** power-profiles-daemon + thermald (since my battery is degraded + overheats), 50% zstd zram
 - **boot:** uefi grub + custom `zen` kernel (keyboard backlight notifications, some unused drivers were stripped but it didn't really do anything)
 - **net:** laptop networking with tailscale + `novpn` bypass
