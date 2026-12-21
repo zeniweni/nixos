@@ -1,75 +1,49 @@
 # nixos
 
-Personal NixOS flake configuration for my desktop (`pc`, `x86_64-linux`).
+personal nixos flake for `pc` (`x86_64-linux`).
 
-## Flake Outputs
+![desktop](./assets/desktop.png)
 
-| Output | Kernel & Boot | Purpose |
-| --- | --- | --- |
-| `.#pc` | `linuxPackages_zen` signed UKI (`signed-zen.nix`) + GRUB fallback | Daily driver desktop |
-| `.#pc-eac` | Prebuilt signed openSUSE kernel (`opensuse-flake/`) with lockdown + integrity LSM | Separate boot entry for kernel-enforced Easy Anti-Cheat games (e.g. Fortnite) |
+- **wm:** labwc (default) / cosmic — waybar, rofi, mako, alacritty
+- **theme:** catppuccin frappé (blue)
+- **gpu:** rx 5600 xt — lact + dpm pinned `high` so my gpu doesn't explode
+- **net:** wireguard (`windscribe-yvr`), `novpn` netns bypass, tailscale on demand
+- **kernels:** signed `zen` uki (`.#pc`) & signed opensuse w/ lockdown for eac (`.#pc-eac`)
 
-## Highlights
-
-- **Sessions & UI:** GDM with **Labwc** as the default session (Waybar, Rofi, Mako, Alacritty, `wlr` portal) and **COSMIC** enabled alongside it; themed with **Catppuccin Frappé** (Blue).
-- **Hardware & GPU:** AMD CPU (`kvm-amd`, `Tdie` sensor patch) and Radeon RX 5600 XT (Navi 10) with LACT fan control, PowerPlay unlocked, and DPM pinned to `high` via udev to avoid Navi 10 clock-switch resets. Root on Btrfs subvolumes (`/`, `/home`, `/nix`) + zstd zram swap + NTFS game drives.
-- **Networking & Split Tunnel:** Full-tunnel WireGuard (`windscribe-yvr`) with custom routing rule priorities, a `novpn` network namespace (`netns-novpn.service` + table `200`) to bypass the tunnel per app, Quad9 DNS via `systemd-resolved`, LAN-only SSH, and on-demand Tailscale.
-- **Gaming, Media & Virtualization:** Steam, Lutris, Prism Launcher, `osu!lazer` (upstream AppImage flake input), WiVRn/WayVR, Sunshine (KMS capture + `uinput`), OBS Studio, PipeWire, Syncthing, LocalSend, and QEMU/KVM (`libvirtd` + `virt-manager` + `virtiofsd`).
-- **Extra Flake Packages:** Zen Browser, Google Chrome Beta (`browser-previews`), Antigravity (`#pc`), Claude Desktop, Codex Desktop, and a custom AppImage wrapper for Equibop.
-
-## Repository Layout
-
-```text
-.
-├── flake.nix / flake.lock       # Flake inputs, overlays, and pc / pc-eac system outputs
-├── configuration.nix            # Main system, desktop, networking, packages, and helper scripts
-├── hardware-configuration.nix   # Machine-specific mounts (Btrfs + ESP) and kernel modules
-├── signed-zen.nix               # Builds & signs a Zen kernel UKI with ukify + sbsign on rebuild
-├── equibop.nix                  # Custom AppImage package for Equibop
-├── sysinfo-prefer-tdie.patch    # Patches cosmic-ext-applet-sysinfo to prefer AMD Tdie temp
-└── opensuse-flake/              # #pc-eac module
-    ├── default.nix              # Switches kernel to signed openSUSE build + lockdown params
-    ├── fortnite.nix             # Epic Games Launcher AppImage + easyanticheat_eos socket/service
-    ├── install-entry.sh         # Stages kernel/initrd on /boot and pins GC profile
-    └── opensuse/                # openSUSE kernel, certs, systemd-boot binary, and config
-```
-
-## Common Commands
-
-### Rebuilding `#pc`
-
-Helper scripts installed in `PATH` operate on `/etc/nixos` and auto-commit rebuilds:
+## commands
 
 ```sh
-sys-test      # Stage changes and run `nixos-rebuild test --flake .#pc`
-sys-rebuild   # Stage, `nixos-rebuild switch --flake .#pc`, and commit timestamp
-sys-update    # `nix flake update`, rebuild/switch `#pc`, and commit timestamp
+sys-test                         # test .#pc
+sys-rebuild                      # switch .#pc + auto-commit
+sys-update                       # flake update + switch .#pc
+novpn <cmd>                      # bypass wireguard
+sudo systemctl start tailscaled  # tailscale on demand
 ```
 
-Or manually from `/home/zeni/nixos`:
-
-```sh
-sudo nixos-rebuild switch --flake /home/zeni/nixos#pc
-```
-
-### Updating the `#pc-eac` Boot Entry
-
-`#pc-eac` does not replace the active system profile; build it and install its boot entry onto `/boot` (also pins `/nix/var/nix/profiles/nixos-opensuse` against GC):
+**updating `#pc-eac`:**
 
 ```sh
 nix build /home/zeni/nixos#nixosConfigurations.pc-eac.config.system.build.toplevel
 sudo bash /home/zeni/nixos/opensuse-flake/install-entry.sh "$(readlink -f ./result)"
 ```
 
-### Day-to-Day Utilities
+<details>
+<summary>layout & host prerequisites</summary>
 
-```sh
-novpn <command>                  # Run an app outside the WireGuard tunnel (preserves Wayland/DBus env)
-sudo systemctl start tailscaled  # Start Tailscale on demand (disabled at boot)
+```text
+.
+├── flake.nix / flake.lock       # inputs, overlays, pc / pc-eac outputs
+├── configuration.nix            # system, desktop, networking, packages, scripts
+├── hardware-configuration.nix   # btrfs subvolumes, esp, kernel modules
+├── signed-zen.nix               # ukify + sbsign for zen kernel
+├── equibop.nix                  # equibop appimage wrapper
+├── sysinfo-prefer-tdie.patch    # amd tdie temp patch for cosmic sysinfo
+└── opensuse-flake/              # #pc-eac (opensuse kernel, fortnite/eac, install-entry.sh)
 ```
 
-## Host Prerequisites (Not in Git)
+**not in git:**
+- `/var/lib/nixos-zen-signing/{db.key,db.pem}` — secure boot keys
+- `/etc/wireguard/windscribe-yvr.conf` — wireguard config
+- esp `B52B-CA5C` mounted at `/boot`
 
-- `/var/lib/nixos-zen-signing/{db.key,db.pem}` — Secure Boot signing key and certificate required by `signed-zen.nix`.
-- `/etc/wireguard/windscribe-yvr.conf` — WireGuard configuration for `wg-quick-windscribe-yvr`.
-- ESP with UUID `B52B-CA5C` mounted at `/boot` (verified by both `signed-zen.nix` and `opensuse-flake/install-entry.sh`).
+</details>
