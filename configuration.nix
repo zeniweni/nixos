@@ -313,18 +313,23 @@ in {
     }
   ];
 
-  security.sudo.extraRules = [
-    # delete if you won't use novpn
-    {
-      users = ["zeni"];
-      commands = [
-        {
-          command = "/run/current-system/sw/bin/novpn";
-          options = ["NOPASSWD" "SETENV"];
-        }
-      ];
-    }
-  ];
+  security.sudo = {
+    extraConfig = ''
+      Defaults!/run/current-system/sw/bin/novpn env_keep += "WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS"
+    '';
+    extraRules = [
+      # delete if you won't use novpn
+      {
+        users = ["zeni"];
+        commands = [
+          {
+            command = "/run/current-system/sw/bin/novpn";
+            options = ["NOPASSWD"];
+          }
+        ];
+      }
+    ];
+  };
   # ── Storage ─────────────────────────────────────────────────────────
   fileSystems."/run/media/zeni/Games" = ntfsGameDrive "/dev/disk/by-uuid/4234549134548A35";
   fileSystems."/run/media/zeni/More_Games" = ntfsGameDrive "/dev/disk/by-uuid/268A8B0839A3D291";
@@ -507,13 +512,19 @@ in {
     protonmail-desktop
     proton-authenticator
     (pkgs.writeShellScriptBin "novpn" ''
-      if [ "$(id -u)" -ne 0 ]; then
-        exec sudo --preserve-env=WAYLAND_DISPLAY,DISPLAY,DBUS_SESSION_BUS_ADDRESS,XDG_RUNTIME_DIR "$0" "$@"
+      set -eu
+      if [ "$#" -eq 0 ]; then
+        echo "Usage: novpn <command> [args...]" >&2
+        exit 1
+      fi
+      if [ "$(${pkgs.coreutils}/bin/id -u)" -ne 0 ]; then
+        exec /run/wrappers/bin/sudo /run/current-system/sw/bin/novpn "$@"
       fi
       REAL_USER="''${SUDO_USER:-zeni}"
-      exec ip netns exec novpn sudo -u "$REAL_USER" \
+      REAL_UID="$(${pkgs.coreutils}/bin/id -u "$REAL_USER")"
+      exec ${pkgs.iproute2}/bin/ip netns exec novpn /run/wrappers/bin/sudo -u "$REAL_USER" \
         --preserve-env=WAYLAND_DISPLAY,DISPLAY,DBUS_SESSION_BUS_ADDRESS \
-        env XDG_RUNTIME_DIR="/run/user/$(id -u "$REAL_USER")" \
+        ${pkgs.coreutils}/bin/env -- XDG_RUNTIME_DIR="/run/user/$REAL_UID" \
         "$@"
     '')
 
