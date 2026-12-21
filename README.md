@@ -1,6 +1,6 @@
 # nixos
 
-Personal NixOS flake configuration for my desktop (`pc`).
+Personal NixOS flake configuration for my desktop. Two outputs: `pc` (signed Zen kernel) and `pc-eac` (openSUSE kernel entry for EAC games).
 
 ## Layout
 
