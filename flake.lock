@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797318906,
-        "narHash": "sha256-7nf30iDbfG5ze83y+HISV4TOUqplBrdsqhendr4GIz8=",
+        "lastModified": 1798009975,
+        "narHash": "sha256-VWyvYrLHfLVeAQBdyG1+2itXjUlH6u1fyY/gLJ68GRg=",
         "owner": "jacopone",
         "repo": "antigravity-nix",
-        "rev": "96f41520806a8032ee290ad4fecc20b63d389c2b",
+        "rev": "6341cd62793a9314f322b3ee15fdb7c7b75ed443",
         "type": "github"
       },
       "original": {
@@ -278,6 +278,7 @@
         "codex-desktop": "codex-desktop",
         "nixpkgs": "nixpkgs_3",
         "osu-appimage": "osu-appimage",
+        "vice": "vice",
         "zen-browser": "zen-browser"
       }
     },
@@ -323,6 +324,26 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "vice": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797287044,
+        "narHash": "sha256-WJPOZh68hhjAnNzBYo22vUS4HQT/yqN5GkfjrEdIka4=",
+        "owner": "splitshotz",
+        "repo": "Vice",
+        "rev": "0e8fb6186786f494f13f8fea674980ec8589a12b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "splitshotz",
+        "repo": "Vice",
         "type": "github"
       }
     },

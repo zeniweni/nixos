@@ -21,6 +21,10 @@
       url = "github:jacopone/antigravity-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    vice = {
+      url = "github:splitshotz/Vice";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     osu-appimage = {
       url = "https://github.com/ppy/osu/releases/latest/download/osu.AppImage";
       flake = false;
@@ -37,9 +41,12 @@
       specialArgs = {inherit inputs;};
       modules = [
         catppuccin.nixosModules.catppuccin
+        inputs.vice.nixosModules.default
         ./configuration.nix
       ] ++ extraModules ++ [
         ({pkgs, ...}: {
+          services.vice.enable = true;
+
           nixpkgs.overlays = [
             (final: prev: {
               equibop = final.callPackage ./equibop.nix {};
@@ -53,19 +60,13 @@
               version = "latest";
               src = inputs.osu-appimage;
             }))
+            inputs.antigravity-nix.packages.x86_64-linux.default
           ];
         })
       ];
     };
   in {
-    nixosConfigurations.pc = mkSystem [
-      ./signed-zen.nix
-      {
-        environment.systemPackages = [
-          inputs.antigravity-nix.packages.x86_64-linux.default
-        ];
-      }
-    ];
+    nixosConfigurations.pc = mkSystem [./signed-zen.nix];
     nixosConfigurations.pc-eac = mkSystem [./opensuse-flake];
   };
 }
