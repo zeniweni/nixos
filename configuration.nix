@@ -105,6 +105,14 @@ in {
     sddm.enable = false;
   };
 
+  programs.spicetify = let
+    spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  in {
+    enable = true;
+    theme = spicePkgs.themes.catppuccin;
+    colorScheme = "frappe";
+  };
+
   # ── Locale ──────────────────────────────────────────────────────────
   time.timeZone = "America/Edmonton";
   i18n.defaultLocale = "en_CA.UTF-8";

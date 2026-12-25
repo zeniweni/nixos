@@ -25,6 +25,10 @@
       url = "github:splitshotz/Vice";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    spicetify-nix = {
+      url = "github:Gerg-L/spicetify-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     osu-appimage = {
       url = "https://github.com/ppy/osu/releases/latest/download/osu.AppImage";
       flake = false;
@@ -42,6 +46,7 @@
       modules = [
         catppuccin.nixosModules.catppuccin
         inputs.vice.nixosModules.default
+        inputs.spicetify-nix.nixosModules.default
         ./configuration.nix
       ] ++ extraModules ++ [
         ({pkgs, ...}: {
